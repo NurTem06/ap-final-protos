@@ -1,0 +1,46 @@
+name: Generate Go Code from Proto
+
+on:
+  push:
+    paths:
+      - 'proto/**' # Запускать только при изменениях в папке proto
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository A (Protos)
+        uses: actions/checkout@v3
+
+      - name: Install Go
+        uses: actions/setup-go@v4
+        with:
+          go-version: '1.21'
+
+      - name: Install Protoc and Plugins
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y protobuf-compiler
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
+          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
+
+      - name: Generate Code
+        run: |
+          mkdir -p gen/go
+          protoc --proto_path=proto \
+            --go_out=gen/go --go_opt=paths=source_relative \
+            --go-grpc_out=gen/go --go-grpc_opt=paths=source_relative \
+            proto/*.proto
+
+      - name: Push to Repository B (Generated)
+        env:
+          GH_TOKEN: ${{ secrets.PROTO_GEN_TOKEN }} # Тебе нужно будет создать этот секрет
+        run: |
+          cd gen/go
+          git init
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -m "Generate code from ${GITHUB_SHA:0:7}"
+          git remote add origin https://x-access-token:${GH_TOKEN}@github.com/NurTem06/ap-final-generated.git
+          git push -f origin master
