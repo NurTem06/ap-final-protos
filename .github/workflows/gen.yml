@@ -34,7 +34,7 @@ jobs:
 
       - name: Push to Repository B (Generated)
         env:
-          GH_TOKEN: ${{ secrets.PROTO_GEN_TOKEN }} # Тебе нужно будет создать этот секрет
+          GH_TOKEN: ${{ secrets.PROTO_GEN_TOKEN }}
         run: |
           cd gen/go
           git init
@@ -42,5 +42,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add .
           git commit -m "Generate code from ${GITHUB_SHA:0:7}"
-          git remote add origin https://x-access-token:${GH_TOKEN}@github.com/NurTem06/ap-final-generated.git
-          git push -f origin master
+          # Мы явно указываем ветку main и используем токен в URL
+          git remote add origin https://x-access-token:${{ secrets.PROTO_GEN_TOKEN }}@github.com/NurTem06/ap-final-generated.git
+          git branch -M main
+          git push -f origin main
